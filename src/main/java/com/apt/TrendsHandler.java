@@ -31,13 +31,7 @@ public class TrendsHandler extends HttpServlet {
                 "}";
     }
     public static String escape(String str){
-        return str.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\b", "\\b")
-                .replace("\f", "\\f")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
+        return JsonText.escape(str);
     }
 
 

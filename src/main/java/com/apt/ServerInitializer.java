@@ -8,6 +8,7 @@ public class ServerInitializer implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
+        SuggestionStores.initialize(sce.getServletContext());
         System.out.println("Wait! setting up the ranker");
         Ranker ranker = new Ranker();
         System.out.println("Done setting the ranker");

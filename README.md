@@ -87,3 +87,33 @@ Your query processor should keep track of search trends. We need to view the tre
 
 The user can use a voice query instead of a typed query. NLP Libraries and APIs (such as the Stanford CoreNLPlibrary) to recognize and understand a voice query, transform it into textual query and perform the search accordingly were used.
 
+## Optional MySQL suggestions
+
+SearchEngine uses MongoDB by default. You can opt in to MySQL 8 for recording queries and looking up autocomplete suggestions. Search results, the search index, and trends continue to use MongoDB.
+
+1. Create a MySQL database such as `searchengine` and run [db/mysql-suggestions.sql](db/mysql-suggestions.sql) in it. Give the application account `SELECT` and `INSERT` access to `search_suggestions`.
+2. Put a compatible MySQL Connector/J JAR in Tomcat's `lib` directory. Connector/J 9.5.0 was tested with Java 11 and MySQL 8.0. [Tomcat JNDI setup](https://tomcat.apache.org/tomcat-9.0-doc/jndi-datasource-examples-howto.html) · [Connector/J 9.5.0](https://dev.mysql.com/doc/relnotes/connector-j/en/news-9-5-0.html)
+3. Add the following entries to the application's local Tomcat Context, typically `$CATALINA_BASE/conf/Catalina/localhost/ROOT.xml` for a root deployment. Keep any existing Context settings and use your own database credentials.
+
+```xml
+<Context>
+    <Parameter name="searchengine.suggestions.backend" value="mysql" override="false" />
+    <Resource name="jdbc/SearchSuggestions"
+              auth="Container"
+              type="javax.sql.DataSource"
+              driverClassName="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://127.0.0.1:3306/searchengine"
+              username="searchengine_app"
+              password="YOUR_LOCAL_PASSWORD"
+              maxTotal="8"
+              maxIdle="4"
+              maxWaitMillis="5000" />
+</Context>
+```
+
+4. Restart Tomcat. Search for `astronomy` once, then open `/suggestion?input=TRONO` on the same server. The response should include `astronomy`.
+
+The MySQL store keeps one row per query text and returns case-insensitive matches in insertion order. Its regular expressions are evaluated by MySQL, so specialized patterns can differ from MongoDB. Each store has its own suggestion history. [MySQL regular expressions](https://dev.mysql.com/doc/refman/8.0/en/regexp.html)
+
+Remove the `searchengine.suggestions.backend` parameter or set it to `mongodb` to use MongoDB suggestions again.
+

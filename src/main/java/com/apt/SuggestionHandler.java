@@ -1,10 +1,4 @@
 package com.apt;
-import edu.stanford.nlp.ling.CoreLabel;
-import edu.stanford.nlp.pipeline.CoreDocument;
-import edu.stanford.nlp.pipeline.StanfordCoreNLP;
-import edu.stanford.nlp.util.Pair;
-import org.bson.Document;
-import org.bson.types.ObjectId;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
@@ -12,17 +6,19 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLDecoder;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-
-import edu.stanford.nlp.simple.*;
+import java.util.List;
+import java.util.function.Supplier;
 
 public class SuggestionHandler extends HttpServlet {
+    private final Supplier<SuggestionStore> suggestionStore;
 
+    public SuggestionHandler(){
+        suggestionStore=() -> SuggestionStores.get(getServletConfig());
+    }
+
+    SuggestionHandler(Supplier<SuggestionStore> suggestionStore){
+        this.suggestionStore=suggestionStore;
+    }
 
     private String respErrorWriter(String errMsg){
         return "{" +
@@ -31,13 +27,7 @@ public class SuggestionHandler extends HttpServlet {
                 "}";
     }
     public static String escape(String str){
-        return str.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\b", "\\b")
-                .replace("\f", "\\f")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
+        return JsonText.escape(str);
     }
 
 
@@ -75,7 +65,7 @@ public class SuggestionHandler extends HttpServlet {
             return;
         }
 
-        ArrayList<String> suggestions = DBManager.getInstance().getSuggestions(currentInput);
+        List<String> suggestions=suggestionStore.get().getSuggestions(currentInput);
         resp.getWriter().println(convertToJson(suggestions));
 
     }

@@ -12,7 +12,6 @@ import com.mongodb.client.*;
 
 import java.lang.reflect.Array;
 import java.util.*;
-import java.util.regex.Pattern;
 
 
 public class DBManager {
@@ -28,7 +27,7 @@ public class DBManager {
 //	private MongoCollection<Document> documentTokenCollection;
 	private MongoCollection<Document> invertedImgIndexCollection;
     private MongoCollection<Document> nersCollection;
-    private MongoCollection<Document> suggestionCollection;
+    private final MongoSuggestionStore suggestionStore;
     private static DBManager instance;
 
     private DBManager() {
@@ -42,7 +41,7 @@ public class DBManager {
         this.unprocessedLinksCollection = database.getCollection("unprocessed-links");
         this.imagesCollection = database.getCollection("images");
         this.nersCollection = database.getCollection("ners");
-        this.suggestionCollection = database.getCollection("sugg");
+        this.suggestionStore=new MongoSuggestionStore(database.getCollection("sugg"));
         this.invertedImgIndexCollection=database.getCollection("inverted-imgs");
         this.invertedImgIndexCollection.createIndex(Indexes.ascending("token"));
         this.invertedImgIndexCollection.createIndex(Indexes.ascending("token","imageId"),new IndexOptions().unique(true));
@@ -114,13 +113,7 @@ public class DBManager {
     }
 
     public void addSuggestion(String query){
-        try{
-            Document doc = new Document("_id", query);
-            doc.append("q", query);
-            this.suggestionCollection.insertOne(doc);
-        }catch (Exception e){
-
-        }
+        suggestionStore.addSuggestion(query);
     }
 
     private void saveImages(ArrayList<Image> images){
@@ -465,14 +458,11 @@ public class DBManager {
     }
 
     public ArrayList<String> getSuggestions(String currentInput){
-        ArrayList<String> suggestions = new ArrayList<>();
-        Pattern pattern = Pattern.compile(".*" + currentInput + ".*", Pattern.CASE_INSENSITIVE);
-        MongoCursor<Document> cursor = this.suggestionCollection.find(Filters.regex("q", pattern)).iterator();
-        while(cursor.hasNext()){
-            Document suggestion = cursor.next();
-            suggestions.add(suggestion.getString("q"));
-        }
-        return  suggestions;
+        return suggestionStore.getSuggestions(currentInput);
+    }
+
+    static SuggestionStore getSuggestionStore(){
+        return getInstance().suggestionStore;
     }
 
     public static DBManager getInstance() {
