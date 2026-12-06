@@ -85,7 +85,7 @@ Your query processor should keep track of search trends. We need to view the tre
 
 ### Voice RecognitionSearch:
 
-The user can use a voice query instead of a typed query. NLP Libraries and APIs (such as the Stanford CoreNLPlibrary) to recognize and understand a voice query, transform it into textual query and perform the search accordingly were used.
+The voice endpoint is a placeholder and currently returns an empty response.
 
 ## Optional MySQL suggestions
 
@@ -116,4 +116,50 @@ SearchEngine uses MongoDB by default. You can opt in to MySQL 8 for recording qu
 The MySQL store keeps one row per query text and returns case-insensitive matches in insertion order. Its regular expressions are evaluated by MySQL, so specialized patterns can differ from MongoDB. Each store has its own suggestion history. [MySQL regular expressions](https://dev.mysql.com/doc/refman/8.0/en/regexp.html)
 
 Remove the `searchengine.suggestions.backend` parameter or set it to `mongodb` to use MongoDB suggestions again.
+
+## Project diagrams and API
+
+- [PlantUML class diagram](docs/uml/searchengine-class.puml) shows the search strategies, ranking logic, persistence, and indexing classes.
+- [PlantUML use-case diagram](docs/uml/searchengine-use-cases.puml) shows what search users and project operators can do.
+- [HTTP API](docs/api.md) describes the existing endpoints and their request and response fields.
+
+Open the `.puml` files in IntelliJ with PlantUML support enabled to preview them. You can also render them from the command line with [PlantUML](https://plantuml.com/command-line).
+
+## Build, tests, and coverage
+
+On a fresh Maven installation, register the Jaunt JAR included in the repository before the first build. Run these commands from the repository root with Java 11.
+
+~~~sh
+mvn -B -ntp org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file -Dfile=src/main/resources/jaunt1.6.0.jar -DgroupId=com.jaunt -DartifactId=jaunt -Dversion=1.6.0 -Dpackaging=jar
+mvn -B -ntp clean verify
+~~~
+
+This builds `target/ROOT.war` and generates test results in `target/surefire-reports/` and the JaCoCo report at `target/site/jacoco/index.html`. The coverage report measures the application package `com.apt`. GitHub Actions runs the Java 11 build on pushes and pull requests and publishes the test and coverage reports.
+
+## Run locally on Windows
+
+1. Start your local MongoDB instance. SearchEngine uses the `dex` database on the default local MongoDB connection when `SEARCHENGINE_MONGO_URI` is unset.
+2. Build `target/ROOT.war` with the Maven commands above. Deploy it as the root application in your Tomcat 9 instance by placing it in that instance's `webapps` directory.
+3. Start Tomcat with Java 11. In PowerShell, run the following from the repository root so the app can find `stopwords_en.txt`. Replace the example path with your Tomcat installation.
+
+   ~~~powershell
+   $env:CATALINA_HOME = 'C:\path\to\apache-tomcat-9'
+   & "$env:CATALINA_HOME\bin\catalina.bat" run
+   ~~~
+
+4. Open [SearchEngine](http://localhost:8080/). To check the local demo, search for `astronomy`. It returns **Astronomy demo** when that page is already indexed in your MongoDB database.
+
+## Run with Docker Compose
+
+Start Docker with Linux containers and run the following from the repository root.
+
+~~~sh
+docker compose up --build -d
+~~~
+
+Open [SearchEngine](http://localhost:8080/) once Tomcat is ready. Compose starts the application and MongoDB, stores MongoDB data in a named volume, and connects the application using `SEARCHENGINE_MONGO_URI`. The application still uses the driver's default MongoDB connection when that variable is unset.
+
+On first startup, the Compose database has no indexed content. Search results appear after you populate its `dex` database. The app is published on local port 8080, so stop any other service using that port before starting this stack.
+
+Use `docker compose down` to stop the stack and keep its database volume.
 

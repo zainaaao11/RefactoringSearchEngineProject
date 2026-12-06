@@ -1,0 +1,94 @@
+@startuml
+title SearchEngine class diagram
+hide empty members
+skinparam classAttributeIconSize 0
+
+package "HTTP and startup" {
+    class QueryProcessor {
+        # doGet(request, response)
+    }
+    class SuggestionHandler {
+        # doGet(request, response)
+    }
+    class TrendsHandler {
+        # doGet(request, response)
+    }
+    class ServerInitializer
+}
+
+package "Search" {
+    class SearchService {
+        ~ search(mode, query, countryCode, idx) : String
+    }
+    class "SearchMode<T>" as SearchMode
+    interface "SearchStrategy<T>" as SearchStrategy {
+        + search(query, countryCode) : List<T>
+    }
+    class WebSearch
+    class ImageSearch
+    class SearchQuery
+    class "SearchPagination<T>" as SearchPagination
+    class SearchResponseJson
+    class QueryTrends
+}
+
+package "Ranking" {
+    class Ranker
+    class ImageRanker
+    class PageRank
+    class PageScoring
+}
+
+package "Persistence" {
+    interface SuggestionStore {
+        + addSuggestion(query)
+        + getSuggestions(input) : List<String>
+    }
+    class SuggestionStores
+    class MongoSuggestionStore
+    class MySqlSuggestionStore
+    class MongoSearchIndex
+    class MongoPageGraph
+    class DBManager
+    interface DataSource <<JDBC>>
+}
+
+package "Offline indexing" {
+    class Crawler
+    class SeedWorker
+    class Indexer
+}
+
+QueryProcessor *-- SearchService
+QueryProcessor --> SearchMode : selects web or image
+QueryProcessor ..> SearchResponseJson : configures formatting
+QueryProcessor ..> MongoSearchIndex : supplies lookups
+QueryProcessor ..> QueryTrends : supplies trend recording
+SearchService ..> SearchMode : runs selected mode
+SearchService ..> SearchQuery : creates
+SearchMode *-- SearchPagination
+SearchMode --> SearchStrategy : delegates lookup and ranking
+SearchStrategy <|.. WebSearch
+SearchStrategy <|.. ImageSearch
+WebSearch ..> Ranker
+ImageSearch ..> ImageRanker
+Ranker ..> PageRank
+Ranker ..> PageScoring
+Ranker ..> MongoPageGraph : loads links at startup
+
+QueryProcessor ..> SuggestionStores : resolves writer
+SuggestionHandler ..> SuggestionStores : resolves reader
+SuggestionStores ..> SuggestionStore : selects backend
+SuggestionStore <|.. MongoSuggestionStore
+SuggestionStore <|.. MySqlSuggestionStore
+MySqlSuggestionStore --> DataSource
+DBManager *-- MongoSuggestionStore
+MongoSearchIndex ..> DBManager
+MongoPageGraph ..> DBManager
+TrendsHandler ..> DBManager
+ServerInitializer ..> Ranker
+ServerInitializer ..> SuggestionStores
+Crawler ..> SeedWorker : starts workers
+Crawler ..> DBManager
+Indexer ..> DBManager
+@enduml

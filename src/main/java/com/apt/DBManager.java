@@ -32,7 +32,10 @@ public class DBManager {
 
     private DBManager() {
 
-        this.mongoClient = MongoClients.create();
+        String mongoUri=System.getenv("SEARCHENGINE_MONGO_URI");
+        this.mongoClient=mongoUri==null || mongoUri.isBlank()
+                ? MongoClients.create()
+                : MongoClients.create(mongoUri);
         this.database = mongoClient.getDatabase("dex");
         this.invertedCollection = database.getCollection("inverted-index");
         this.invertedCollection.createIndex(Indexes.ascending("token"));

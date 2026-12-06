@@ -1,0 +1,31 @@
+@startuml
+title SearchEngine use cases
+left to right direction
+
+actor "Search user" as User
+actor "Project operator" as Operator
+actor "Source websites" as Websites
+
+rectangle SearchEngine {
+    usecase "Search web pages" as WebSearch
+    usecase "Search images" as ImageSearch
+    usecase "Load more results" as More
+    usecase "Get query suggestions" as Suggestions
+    usecase "View trends by country" as Trends
+    usecase "Crawl web pages" as Crawl
+    usecase "Build the search index" as Index
+    usecase "Configure suggestion storage" as Configure
+}
+
+User -- WebSearch
+User -- ImageSearch
+User -- More
+User -- Suggestions
+User -- Trends
+More ..> WebSearch : <<extend>>
+More ..> ImageSearch : <<extend>>
+Operator -- Crawl
+Operator -- Index
+Operator -- Configure
+Websites -- Crawl
+@enduml
